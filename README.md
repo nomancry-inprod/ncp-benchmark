@@ -37,22 +37,36 @@ Raw results: [`security_results.json`](security_results.json) (`4/4` blocked at 
 
 ## Built-In Defense Matrix (Default Compiler Enforcement)
 
-| Defense Mechanism | Nomancry (`nc`) | C99 | Rust | Go | Node.js | Python 3 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Integer overflow trap (default release)** | ✅ Yes (`exit 106`) | ❌ UB | ⚠️ Debug only (`-C overflow-checks`) | ❌ Wraps | ❌ Float | ✅ BigInt |
-| **Memory safety without GC** | ✅ Perceus RC | ❌ Manual | ✅ Ownership/Borrow | ⚠️ GC | ⚠️ GC | ⚠️ GC |
-| **Static function capability declarations (`uses [...]`)** | ✅ Built-in | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Scoped path/host/FFI permissions in signatures** | ✅ Built-in | ❌ | ❌ | ❌ | ⚠️ Runtime flag | ❌ |
-| **Secret taint tracking + constant-time `ct_eq` + zeroize** | ✅ Built-in (`secret[T]`) | ❌ | ⚠️ Crates | ❌ | ❌ | ❌ |
-| **Untrusted AI/network input taint tracking** | ✅ Built-in (`untrusted[T]`) | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Linear / single-use types (nonce/lease reuse guard)** | ✅ Built-in (`linear struct`) | ❌ | ⚠️ Affine (drop allowed) | ❌ | ❌ | ❌ |
-| **Compile-time allocation-free check (`#[no_heap]`)** | ✅ Built-in + `-DNC_NO_HEAP=1` | ❌ | ⚠️ `no_std` (crate-level) | ❌ | ❌ | ❌ |
-| **Built-in `pre`/`post` contracts + fuzzer / SMT prover** | ✅ Built-in | ❌ | ❌ (external) | ❌ | ❌ | ❌ |
-| **First-class honeytokens (`canary[T]`)** | ✅ Built-in | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Default-on signed package lock (ML-DSA-65)** | ✅ Built-in (`E266`) | ❌ | ❌ | ⚠️ Checksum DB | ⚠️ Optional | ❌ |
-| **Built-in OS kernel sandbox flag (`--os-sandbox`)** | ✅ Built-in | ❌ | ❌ | ❌ | ⚠️ Experimental | ❌ |
+| Defense Mechanism | Nomancry (`nc`) | Blood *(pre-alpha)* | C99 | Rust | Go | Node.js | Python 3 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Integer overflow trap (default release)** | ✅ Yes (`exit 106`) | ⚠️ Checked/typed | ❌ UB | ⚠️ Debug only (`-C overflow-checks`) | ❌ Wraps | ❌ Float | ✅ BigInt |
+| **Memory safety without GC** | ✅ Perceus RC | ✅ Ownership (no lifetimes) | ❌ Manual | ✅ Ownership/Borrow | ⚠️ GC | ⚠️ GC | ⚠️ GC |
+| **Static function capability/effect declarations** | ✅ `uses [...]` | ✅ `needs { ... }` | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Swappable mock effect handlers in tests** | ❌ | ✅ `provide { MemFs }` | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Scoped path/host/FFI permissions in signatures** | ✅ Built-in | ⚠️ Service-level | ❌ | ❌ | ❌ | ⚠️ Runtime flag | ❌ |
+| **Secret taint tracking + constant-time `ct_eq` + zeroize** | ✅ Built-in (`secret[T]`) | ⚠️ Tooling (`ctgrind`) | ❌ | ⚠️ Crates | ❌ | ❌ | ❌ |
+| **Untrusted AI/network input taint tracking** | ✅ Built-in (`untrusted[T]`) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Linear / single-use types (nonce/lease reuse guard)** | ✅ Built-in (`linear struct`) | ⚠️ Ownership/linear | ❌ | ⚠️ Affine (drop allowed) | ❌ | ❌ | ❌ |
+| **Compile-time allocation-free check (`#[no_heap]`)** | ✅ Built-in + `-DNC_NO_HEAP=1` | ❌ | ❌ | ⚠️ `no_std` (crate-level) | ❌ | ❌ | ❌ |
+| **Built-in `pre`/`post` contracts + fuzzer / SMT prover** | ✅ Built-in | ✅ `verify` + prop shrinking | ❌ | ❌ (external) | ❌ | ❌ | ❌ |
+| **First-class honeytokens (`canary[T]`)** | ✅ Built-in | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Default-on signed package lock (ML-DSA-65)** | ✅ Built-in (`E266`) | ❌ | ❌ | ❌ | ⚠️ Checksum DB | ⚠️ Optional | ❌ |
+| **Built-in OS kernel sandbox flag (`--os-sandbox`)** | ✅ Built-in | ❌ | ❌ | ❌ | ❌ | ⚠️ Experimental | ❌ |
 
-> **Honest caveat:** Nomancry's cryptographic primitives have **not** yet undergone an independent third-party audit, and capabilities are enforced at compile time for `.nc` code (use `--os-sandbox` when calling `FFI` or `Proc`).
+> **Blood note:** Based on the local [`anomalyco/blood`](https://github.com/anomalyco/blood) repository (`pre-alpha`, Windows support marked *experimental*). No `blood.exe` binary is installed on this host, so Blood is included in the **architecture & defense matrix** only (no fabricated runtime timings).
+
+## Nomancry (`nc`) vs Blood — Key Architectural Differences
+
+| Dimension | Nomancry (`nc`) | Blood (`anomalyco/blood`) |
+| :--- | :--- | :--- |
+| **Backend** | ISO C99 (Clang/GCC/MSVC/Zig) + WASM + WGSL | Native LLVM / direct dev backends (`dev_x64`, `dev_arm64`) + WASM |
+| **Windows status** | First-class (`v3.6.0`, CI + Scoop + installer) | Experimental (source bootstrap guide) |
+| **Effect system** | Security-oriented capability isolation (`uses [...]` + `[policy]` allow/deny + `nc audit --diff`) | Testability-oriented algebraic services (`needs { ... }` + `provide { MemFs }`) |
+| **Security primitives** | `secret[T]`, `untrusted[T]`, `canary[T]`, `linear struct`, `#[no_heap]`, ML-DSA-65 lockfile, `--os-sandbox` | Compile-time ownership checker (known pre-alpha gaps), `verify` model checker |
+| **Compile speed** | Per-module C99 cache (incremental ~120–134 ms) | Self-hosted incremental cache (~0.2 s on 3.6M LOC claimed in README) |
+| **AI agent ergonomics** | `nc mcp` (17 tools), `--ai` JSON patches, `ncp-skills`, PR `audit-pr` gate | `skills/`, property shrinking, `blood check` fast incremental feedback |
+
+> **Honest caveat:** Both Nomancry's and Blood's cryptography implementations have **not** yet undergone independent third-party audits. In `nc`, capabilities are enforced at compile time for `.nc` code (use `--os-sandbox` when calling `FFI` or `Proc`).
 
 ## Environment & Methodology
 
