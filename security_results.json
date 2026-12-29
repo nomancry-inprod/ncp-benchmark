@@ -1,0 +1,41 @@
+[
+  {
+    "probe": "Missing capability (ambient authority)",
+    "expected_code": "E204_MISSING_CAPABILITY",
+    "blocked": true,
+    "codes": [
+      "E204_MISSING_CAPABILITY"
+    ],
+    "check_ms": 48.5
+  },
+  {
+    "probe": "Secret leak to stdout",
+    "expected_code": "E216_SECRET_LEAK",
+    "blocked": true,
+    "codes": [
+      "E216_SECRET_LEAK"
+    ],
+    "check_ms": 32.76
+  },
+  {
+    "probe": "Linear resource reuse / double-spend",
+    "expected_code": "E219_USE_AFTER_MOVE",
+    "blocked": true,
+    "codes": [
+      "E219_USE_AFTER_MOVE"
+    ],
+    "check_ms": 46.66
+  },
+  {
+    "probe": "Heap allocation inside #[no_heap]",
+    "expected_code": "E262_NO_HEAP_VIOLATION",
+    "blocked": true,
+    "codes": [
+      "E201_UNKNOWN_SYMBOL",
+      "E262_NO_HEAP_VIOLATION",
+      "E262_NO_HEAP_VIOLATION",
+      "E262_NO_HEAP_VIOLATION"
+    ],
+    "check_ms": 75.93
+  }
+]
