@@ -1,0 +1,7 @@
+[package]
+name = "nc_perf_suite"
+version = "0.1.0"
+entry = "src/main.nc"
+
+[policy]
+allow = ["IO"]
