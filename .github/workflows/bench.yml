@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: nomancry-inprod/nomancry
-          ref: cf821c640bafeb6c2f5a96be6bdab099c4e820b4
+          ref: 884aedf149955f89f2275f96c3a6e96d4d654558
           path: nc-after
           persist-credentials: false
 
