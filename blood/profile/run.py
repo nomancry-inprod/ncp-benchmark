@@ -117,13 +117,12 @@ def main(tmp):
     binaries = {}
     for c in CHECKS:
         groups[c]=[]
-        for lang in (["blood"] if c=="secure" else ["nc","blood"]):
+        for lang in ("nc", "blood"):
             k = c+"-"+lang
             binaries[k]=compile_one(tmp,c,lang)
             groups[c].append(k)
             info["hashes"][k]=[hashlib.sha256(p.read_bytes()).hexdigest() for p in binaries[k]]
             info["samples"][k]=[]
-    groups["map"] += groups.pop("secure")
     rng=random.Random(448)
     for i in range(-3,runs):
         cases=list(groups)
