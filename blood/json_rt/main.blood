@@ -1,0 +1,23 @@
+namespace bench
+
+@derive(std.Json)
+pub struct Item {
+    id: i64,
+    score: i64,
+    active: bool,
+    tag: str,
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let total: i64 = 0
+    let i: i64 = 0
+    while i < 20000 {
+        let it = Item { id: i, score: (i * 37) % 10000, active: (i % 2) == 0, tag: "item" }
+        let encoded = std.json.encode(it)
+        let dec = std.json.decode<Item>(encoded) catch { _ => { return } }
+        let a: i64 = if dec.active { 1 } else { 0 }
+        total += dec.id + dec.score + a + dec.tag.len().to_i64()
+        i += 1
+    }
+    std.sys.Stdio.write_out("$total\n")?
+}

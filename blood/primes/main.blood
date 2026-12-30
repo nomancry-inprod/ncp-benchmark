@@ -1,0 +1,21 @@
+namespace bench
+
+priv fn is_prime(n: i64) -> bool {
+    if n < 2 { return false }
+    let d: i64 = 2
+    while d * d <= n {
+        if n % d == 0 { return false }
+        d += 1
+    }
+    true
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let count: i64 = 0
+    let n: i64 = 2
+    while n <= 200000 {
+        if is_prime(n) { count += 1 }
+        n += 1
+    }
+    std.sys.Stdio.write_out("$count\n")?
+}
