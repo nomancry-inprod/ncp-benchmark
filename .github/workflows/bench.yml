@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       runs:
-        description: Timed pairs per suite
+        description: Timed rounds per suite (multiple of four)
         default: "20"
 permissions:
   contents: read
@@ -15,6 +15,30 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - name: Check out parent of the P0 change
+        uses: actions/checkout@v5
+        with:
+          repository: nomancry-inprod/nomancry
+          ref: 76f27acf75cc564d1abab977581f8b6818359341
+          path: nc-before
+          persist-credentials: false
+      - name: Check out the P0 change
+        uses: actions/checkout@v5
+        with:
+          repository: nomancry-inprod/nomancry
+          ref: 2b079d40a0d1246b4cdd0ed1373eac5eaf7b393d
+          path: nc-after
+          persist-credentials: false
+      - name: Build both NC revisions independently
+        run: |
+          set -euo pipefail
+          rustc -V
+          for version in before after; do
+            (cd "nc-$version" && cargo build --locked --release --bin nc)
+            "nc-$version/target/release/nc" --version
+          done
+          echo "NC_BEFORE=$PWD/nc-before/target/release/nc" >> "$GITHUB_ENV"
+          echo "NC_AFTER=$PWD/nc-after/target/release/nc" >> "$GITHUB_ENV"
       - name: Compare NC and Blood on one host
         env:
           PAIRS: ${{ inputs.runs }}
@@ -26,3 +50,20 @@ jobs:
             blood/results.json
             blood/repeat.json
           if-no-files-found: error
+
+      - name: Check derived JSON on the parent and P0 commits
+        if: always()
+        env:
+          CC: clang
+        run: |
+          set -uo pipefail
+          status=0
+          for version in before after; do
+            (cd "nc-$version" && cargo test --locked --release --test derive_json) 2>&1 | tee "derive-$version.log" || status=1
+          done
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: derive-json-logs
+          path: derive-*.log
