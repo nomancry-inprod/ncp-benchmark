@@ -77,6 +77,19 @@ Run `python async_io_bench.py` to measure zero-hop direct `await`, O(1) `epoll`/
 
 Raw results: [`async_io_results.json`](async_io_results.json) (Linux x86_64, 3 runs each).
 
+## Performance Wave 2 Benchmark (v4.4)
+
+Run `python perf_wave2_bench.py` to measure `nc 4.4.0` (single-pass zero-alloc-key `#[derive(Json)]` decoding, fused `str_concat` + `i64_to_str`, CPU-count-sized async worker pool, and rare-bound-first Collatz overflow guard) against C99 (`gcc 12.2 -O2`) and Rust (`rustc 1.100.1 -O2` and `-C overflow-checks=on`):
+
+| Workload | Nomancry (`nc 4.4.0`) | C99 (`gcc -O2`) | Rust (`-O2`) | Rust (`overflow-checks`) | `nc / C99` |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| **`json_rt`** *(20k roundtrips)* | **`6.29 ms`** | `4.96 ms` | `7.52 ms` | `7.37 ms` | **1.27x** *(faster than Rust)* |
+| **`hashmap`** *(100k set + 100k get)* | **`21.36 ms`** | `18.29 ms` | `19.94 ms` | `19.75 ms` | **1.17x** *(keeps SipHash)* |
+| **`mt_collatz`** *(4 tasks, `1..1M`)* | **`97.88 ms`** | `118.92 ms` | `85.64 ms` | `142.47 ms` | **0.82x** *(faster than C99 & Rust-checked)* |
+| **`fib(38)`** | **`22.09 ms`** | `64.77 ms` | `124.37 ms` | `201.18 ms` | **0.34x** *(2.93x faster than C99)* |
+
+Raw results: [`perf_wave2_results.json`](perf_wave2_results.json) (Linux x86_64, 2 vCPUs, 1 warmup + 5 timed runs in rotation, verified identical stdout across all languages).
+
 ## Built-In Defense Matrix (Default Compiler Enforcement)
 
 | Defense Mechanism | Nomancry (`nc`) | Blood *(pre-alpha)* | C99 | Rust | Go | Node.js | Python 3 |
