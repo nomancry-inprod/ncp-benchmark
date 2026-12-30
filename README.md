@@ -10,17 +10,23 @@ Every language computes the **exact same algorithm** and stdout is **verified id
 
 | Workload | Verified Output | Nomancry (`nc`) | C99 (`zig cc -O2`) | Rust (`-O2`) | Rust (overflow checks) | Go | Node.js | Python 3 |
 | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **`fib(38)`** (recursive calls) | `39088169` | **130.81 ms** | 129.88 ms | 102.60 ms | 140.76 ms | 161.87 ms | 313.66 ms | 3729.09 ms |
-| **`primes`** (trial div `2..200k`) | `17984` | **16.70 ms** | 16.57 ms | 16.29 ms | 17.60 ms | 24.93 ms | 47.89 ms | 380.65 ms |
-| **`collatz`** (steps `1..200k`) | `22938602` | **31.98 ms** | 26.78 ms | 28.86 ms | 42.19 ms | 42.54 ms | 164.44 ms | 1393.33 ms |
+| **`fib(38)`** (recursive calls) | `39088169` | **127.72 ms** | 101.06 ms | 84.49 ms | 126.53 ms | 159.57 ms | 307.21 ms | 4488.43 ms |
+| **`primes`** (trial div `2..200k`) | `17984` | **20.22 ms** | 18.08 ms | 16.24 ms | 16.46 ms | 26.99 ms | 49.13 ms | 406.87 ms |
+| **`collatz`** (steps `1..200k`) | `22938602` | **39.05 ms** | 33.96 ms | 31.18 ms | 78.47 ms | 53.71 ms | 191.36 ms | 3265.16 ms |
+| **`hashmap`** (100k ops + 100k gets) | `24498425` | **55.57 ms** | 26.11 ms | 63.13 ms | 63.03 ms | 30.22 ms | 70.64 ms | 171.08 ms |
+| **`json_rt`** (20k JSON roundtrips) | `300070000` | **37.54 ms** | 20.75 ms | 13.14 ms | 15.38 ms | 34.33 ms | 62.60 ms | 183.66 ms |
+| **`mt_collatz`** (4 threads, `1..1M`) | `131434424` | **120.77 ms** | 65.87 ms | 66.52 ms | 122.11 ms | 84.67 ms | 1482.20 ms | 16103.98 ms |
 
 ## Performance: Relative Ratio (`Nomancry / Other`, below `1.00x` means `nc` is faster)
 
 | Workload | vs C99 | vs Rust (`-O2`) | vs Rust (checked) | vs Go | vs Node.js | vs Python 3 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **`fib(38)`** | `1.01x` | `1.27x` | **`0.93x`** | **`0.81x`** | **`0.42x`** (2.4x faster) | **`0.04x`** (28.5x faster) |
-| **`primes`** | `1.01x` | `1.03x` | **`0.95x`** | **`0.67x`** | **`0.35x`** (2.9x faster) | **`0.04x`** (22.8x faster) |
-| **`collatz`** | `1.19x` | `1.11x` | **`0.76x`** | **`0.75x`** | **`0.19x`** (5.1x faster) | **`0.02x`** (43.6x faster) |
+| **`fib(38)`** | `1.26x` | `1.51x` | `1.01x` | **`0.80x`** | **`0.42x`** (2.4x faster) | **`0.03x`** (35.1x faster) |
+| **`primes`** | `1.12x` | `1.25x` | `1.23x` | **`0.75x`** | **`0.41x`** (2.4x faster) | **`0.05x`** (20.1x faster) |
+| **`collatz`** | `1.15x` | `1.25x` | **`0.50x`** | **`0.73x`** | **`0.20x`** (4.9x faster) | **`0.01x`** (83.6x faster) |
+| **`hashmap`** | `2.13x` | **`0.88x`** | **`0.88x`** | `1.84x` | **`0.79x`** (1.3x faster) | **`0.32x`** (3.1x faster) |
+| **`json_rt`** | `1.81x` | `2.86x` | `2.44x` | `1.09x` | **`0.60x`** (1.7x faster) | **`0.20x`** (4.9x faster) |
+| **`mt_collatz`** | `1.83x` | `1.82x` | **`0.99x`** | `1.43x` | **`0.08x`** (12.3x faster) | **`0.01x`** (133.3x faster) |
 
 ## Security & Defense Verification (Live Compile-Time Probes)
 
@@ -78,7 +84,11 @@ Raw results: [`security_results.json`](security_results.json) (`4/4` blocked at 
   - Rust: `rustc 1.96.1` (`-C opt-level=2` and `-C opt-level=2 -C overflow-checks=on`)
   - Go: `go build`
   - Node.js / Python 3: system runtime (`node`, `python`)
-- **Known limitation:** This suite currently focuses on integer/branch/recursion compute. For string workloads (`str_concat`, `str_search`), see [`nomancry/bench/CROSS_LANG.md`](https://github.com/nomancry-inprod/nomancry/blob/main/bench/CROSS_LANG.md).
+- **Workload notes:**
+  - `hashmap` uses each language's built-in map (`map[str, i64]` in `nc`, `HashMap` in Rust with default SipHash, `map[string]int64` in Go, `Map` in JS, `dict` in Python, custom FNV-1a open-addressing in C99).
+  - `json_rt` uses `#[derive(Json)]` in `nc`, `encoding/json` in Go, `JSON.parse/stringify` in JS, `json` in Python, and minimal hand-written struct parsers in standalone C99/Rust (no external crates).
+  - `mt_collatz` spawns 4 real OS threads/workers (`spawn`/`await` in `nc`, Win32/pthread in C99, `std::thread` in Rust, goroutines in Go, `worker_threads` in Node.js, `threading` in Python).
+  - For string workloads (`str_concat`, `str_search`), see [`nomancry/bench/CROSS_LANG.md`](https://github.com/nomancry-inprod/nomancry/blob/main/bench/CROSS_LANG.md).
 
 ## Reproduce
 

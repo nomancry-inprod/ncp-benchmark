@@ -13,7 +13,7 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parent
 BUILD = ROOT / ".build"
-WORKLOADS = ["fib", "primes", "collatz"]
+WORKLOADS = ["fib", "primes", "collatz", "hashmap", "json_rt", "mt_collatz"]
 LANGS = ["nc", "c", "rust", "rust_checked", "go", "js", "py"]
 LABELS = {
     "nc": "Nomancry (`nc`)",
@@ -39,10 +39,12 @@ def build_target(lang: str, wl: str):
         out_c = BUILD / f"{wl}_nc.c"
         r = run_cmd([str(NC_BIN), "emit-c", str(wdir / f"{wl}.nc")])
         out_c.write_text(r.stdout, encoding="utf-8")
-        run_cmd(["zig", "cc", "-std=c99", "-O2", "-DNDEBUG", str(out_c), "-o", str(out_exe)])
+        extra = ["-lws2_32", "-lbcrypt"] if os.name == "nt" else ["-pthread"]
+        run_cmd(["zig", "cc", "-std=c99", "-O2", "-DNDEBUG", str(out_c), "-o", str(out_exe), *extra])
         return [str(out_exe)]
     if lang == "c":
-        run_cmd(["zig", "cc", "-std=c99", "-O2", "-Wall", "-Wextra", str(wdir / f"{wl}.c"), "-o", str(out_exe)])
+        extra = [] if os.name == "nt" else ["-pthread"]
+        run_cmd(["zig", "cc", "-std=c99", "-O2", "-Wall", "-Wextra", str(wdir / f"{wl}.c"), "-o", str(out_exe), *extra])
         return [str(out_exe)]
     if lang == "rust":
         run_cmd(["rustc", "-C", "opt-level=2", str(wdir / f"{wl}.rs"), "-o", str(out_exe)])
