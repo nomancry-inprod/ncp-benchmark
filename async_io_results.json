@@ -1,0 +1,62 @@
+{
+  "platform": "Linux x86_64",
+  "direct_await_20k": {
+    "verified_output": "600110000",
+    "runs_ms": [
+      0.84,
+      0.65,
+      0.59
+    ],
+    "median_ms": 0.65
+  },
+  "http_server_build_ms": {
+    "dev_o0_runs_ms": [
+      397.9,
+      406.1,
+      411.2
+    ],
+    "dev_o0_median_ms": 406.1,
+    "release_o2_runs_ms": [
+      2199.4,
+      2330.8,
+      2201.3
+    ],
+    "release_o2_median_ms": 2201.3
+  },
+  "http_server_epoll_concurrency": {
+    "500": {
+      "idle_connections": 500,
+      "active_workers": 16,
+      "requests_per_run": 4000,
+      "rps_runs": [
+        79499.2,
+        68908.9,
+        78032.0
+      ],
+      "median_rps": 78032.0,
+      "p95_ms_runs": [
+        0.366,
+        0.394,
+        0.342
+      ],
+      "median_p95_ms": 0.366
+    },
+    "2000": {
+      "idle_connections": 2000,
+      "active_workers": 16,
+      "requests_per_run": 4000,
+      "rps_runs": [
+        75984.6,
+        73908.1,
+        80475.6
+      ],
+      "median_rps": 75984.6,
+      "p95_ms_runs": [
+        0.372,
+        0.391,
+        0.377
+      ],
+      "median_p95_ms": 0.377
+    }
+  }
+}

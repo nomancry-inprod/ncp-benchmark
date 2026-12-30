@@ -64,6 +64,19 @@ Run `python ai_repair_bench.py` to measure 1-round deterministic repair pass rat
 
 Raw results: [`ai_repair_results.json`](ai_repair_results.json) (`5/5` passed in 1 round).
 
+## Async I/O & Compiler Speed Benchmark (v4.3)
+
+Run `python async_io_bench.py` to measure zero-hop direct `await`, O(1) `epoll`/`kqueue` HTTP server scaling under idle keep-alive load, and `-O0` dev vs `--release` build latency:
+
+| Benchmark | Workload | Median Result | Notes |
+| :--- | :--- | ---: | :--- |
+| **Direct `await` (zero-hop)** | 20,000 `await compute(i)` calls (`600110000`) | **`0.65 ms`** | Direct call without heap arg struct / pool hop |
+| **`http_server` (`epoll`, 500 idle)** | 500 idle keep-alive + 16 active workers (4,000 reqs) | **`78,032.0 req/s`** (`p95 0.366 ms`) | Zero `epoll_ctl` per keep-alive request |
+| **`http_server` (`epoll`, 2,000 idle)** | 2,000 idle keep-alive + 16 active workers (4,000 reqs) | **`75,984.6 req/s`** (`p95 0.377 ms`) | Flat O(1) scaling vs 500 idle connections |
+| **Dev build (`nc build`, `-O0`)** | Cold build of `http_server` app | **`406.1 ms`** | **5.42x faster** than `--release` (`2,201.3 ms`) |
+
+Raw results: [`async_io_results.json`](async_io_results.json) (Linux x86_64, 3 runs each).
+
 ## Built-In Defense Matrix (Default Compiler Enforcement)
 
 | Defense Mechanism | Nomancry (`nc`) | Blood *(pre-alpha)* | C99 | Rust | Go | Node.js | Python 3 |
