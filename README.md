@@ -1,4 +1,4 @@
-# `ncp-benchmark` — Cross-Language Benchmarks for Nomancry (`nc`)
+# `ncp-benchmark`: Cross-Language Benchmarks for Nomancry (`nc`)
 
 Standard microbenchmarks comparing **Nomancry (`nc`)** against **C99**, **Rust** (unchecked & overflow-checked), **Go**, **Node.js**, and **Python 3**.
 
@@ -14,7 +14,7 @@ Every language computes the **exact same algorithm** and stdout is **verified id
 | **`primes`** (trial div `2..200k`) | `17984` | **16.70 ms** | 16.57 ms | 16.29 ms | 17.60 ms | 24.93 ms | 47.89 ms | 380.65 ms |
 | **`collatz`** (steps `1..200k`) | `22938602` | **31.98 ms** | 26.78 ms | 28.86 ms | 42.19 ms | 42.54 ms | 164.44 ms | 1393.33 ms |
 
-## Performance — Relative Ratio (`Nomancry / Other` — below `1.00x` means `nc` is faster)
+## Performance: Relative Ratio (`Nomancry / Other`, below `1.00x` means `nc` is faster)
 
 | Workload | vs C99 | vs Rust (`-O2`) | vs Rust (checked) | vs Go | vs Node.js | vs Python 3 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -42,26 +42,26 @@ Raw results: [`security_results.json`](security_results.json) (`4/4` blocked at 
 | **Integer overflow trap (default release)** | ✅ Yes (`exit 106`) | ⚠️ Checked/typed | ❌ UB | ⚠️ Debug only (`-C overflow-checks`) | ❌ Wraps | ❌ Float | ✅ BigInt |
 | **Memory safety without GC** | ✅ Perceus RC | ✅ Ownership (no lifetimes) | ❌ Manual | ✅ Ownership/Borrow | ⚠️ GC | ⚠️ GC | ⚠️ GC |
 | **Static function capability/effect declarations** | ✅ `uses [...]` | ✅ `needs { ... }` | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Swappable mock effect handlers in tests** | ❌ | ✅ `provide { MemFs }` | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Swappable mock effect handlers in tests** | ✅ `provide { MemFs, FakeClock, MemEnv }` | ✅ `provide { MemFs }` | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Scoped path/host/FFI permissions in signatures** | ✅ Built-in | ⚠️ Service-level | ❌ | ❌ | ❌ | ⚠️ Runtime flag | ❌ |
 | **Secret taint tracking + constant-time `ct_eq` + zeroize** | ✅ Built-in (`secret[T]`) | ⚠️ Tooling (`ctgrind`) | ❌ | ⚠️ Crates | ❌ | ❌ | ❌ |
 | **Untrusted AI/network input taint tracking** | ✅ Built-in (`untrusted[T]`) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Linear / single-use types (nonce/lease reuse guard)** | ✅ Built-in (`linear struct`) | ⚠️ Ownership/linear | ❌ | ⚠️ Affine (drop allowed) | ❌ | ❌ | ❌ |
 | **Compile-time allocation-free check (`#[no_heap]`)** | ✅ Built-in + `-DNC_NO_HEAP=1` | ❌ | ❌ | ⚠️ `no_std` (crate-level) | ❌ | ❌ | ❌ |
-| **Built-in `pre`/`post` contracts + fuzzer / SMT prover** | ✅ Built-in | ✅ `verify` + prop shrinking | ❌ | ❌ (external) | ❌ | ❌ | ❌ |
+| **Built-in `pre`/`post` contracts + fuzzer / SMT prover** | ✅ Built-in (`nc fuzz`, `nc prove`, `nc verify`) | ✅ `verify` + prop shrinking | ❌ | ❌ (external) | ❌ | ❌ | ❌ |
 | **First-class honeytokens (`canary[T]`)** | ✅ Built-in | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Default-on signed package lock (ML-DSA-65)** | ✅ Built-in (`E266`) | ❌ | ❌ | ❌ | ⚠️ Checksum DB | ⚠️ Optional | ❌ |
 | **Built-in OS kernel sandbox flag (`--os-sandbox`)** | ✅ Built-in | ❌ | ❌ | ❌ | ❌ | ⚠️ Experimental | ❌ |
 
 > **Blood note:** Based on the local [`anomalyco/blood`](https://github.com/anomalyco/blood) repository (`pre-alpha`, Windows support marked *experimental*). No `blood.exe` binary is installed on this host, so Blood is included in the **architecture & defense matrix** only (no fabricated runtime timings).
 
-## Nomancry (`nc`) vs Blood — Key Architectural Differences
+## Nomancry (`nc`) vs Blood: Key Architectural Differences
 
 | Dimension | Nomancry (`nc`) | Blood (`anomalyco/blood`) |
 | :--- | :--- | :--- |
 | **Backend** | ISO C99 (Clang/GCC/MSVC/Zig) + WASM + WGSL | Native LLVM / direct dev backends (`dev_x64`, `dev_arm64`) + WASM |
-| **Windows status** | First-class (`v3.6.0`, CI + Scoop + installer) | Experimental (source bootstrap guide) |
-| **Effect system** | Security-oriented capability isolation (`uses [...]` + `[policy]` allow/deny + `nc audit --diff`) | Testability-oriented algebraic services (`needs { ... }` + `provide { MemFs }`) |
+| **Windows status** | First-class (`v4.0.0`, CI + Scoop + installer) | Experimental (source bootstrap guide) |
+| **Effect system** | Capability isolation (`uses [...]` + `[policy]` + `nc audit --diff`) + `provide { MemFs, FakeClock, MemEnv }` | Testability-oriented algebraic services (`needs { ... }` + `provide { MemFs }`) |
 | **Security primitives** | `secret[T]`, `untrusted[T]`, `canary[T]`, `linear struct`, `#[no_heap]`, ML-DSA-65 lockfile, `--os-sandbox` | Compile-time ownership checker (known pre-alpha gaps), `verify` model checker |
 | **Compile speed** | Per-module C99 cache (incremental ~120–134 ms) | Self-hosted incremental cache (~0.2 s on 3.6M LOC claimed in README) |
 | **AI agent ergonomics** | `nc mcp` (17 tools), `--ai` JSON patches, `ncp-skills`, PR `audit-pr` gate | `skills/`, property shrinking, `blood check` fast incremental feedback |
@@ -70,10 +70,10 @@ Raw results: [`security_results.json`](security_results.json) (`4/4` blocked at 
 
 ## Environment & Methodology
 
-- **Platform:** Windows (`x86_64`) — see raw timings in [`results.json`](results.json)
+- **Platform:** Windows (`x86_64`), see raw timings in [`results.json`](results.json)
 - **Method:** 1 warmup run + 3 timed runs per workload/language (whole-process wall-clock median)
 - **Compilers:**
-  - Nomancry: `nc 3.6.0` (`nc emit-c` → `zig cc -std=c99 -O2 -DNDEBUG`)
+  - Nomancry: `nc 4.0.0` (`nc emit-c` → `zig cc -std=c99 -O2 -DNDEBUG`)
   - C99: `zig cc -std=c99 -O2 -Wall -Wextra` (`zig 0.17.1`)
   - Rust: `rustc 1.96.1` (`-C opt-level=2` and `-C opt-level=2 -C overflow-checks=on`)
   - Go: `go build`
