@@ -1,0 +1,144 @@
+{
+  "date_utc": "2026-12-30T05:57:10.600430+00:00",
+  "platform": "Linux-6.12.105+-x86_64-with-glibc2.36",
+  "cpu": "Intel(R) Xeon(R) Platinum 8481C",
+  "cpu_count": 2,
+  "versions": {
+    "nc": "nc 4.4.0 (ca97a18 2026-12-30)",
+    "cc": "gcc (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "runs_per_workload": 5,
+  "outputs": {
+    "json_rt": "300070000",
+    "hashmap": "24498425",
+    "mt_collatz": "131434424",
+    "fib": "39088169"
+  },
+  "results_ms": {
+    "json_rt": {
+      "nc": 6.29,
+      "c": 4.96,
+      "rust": 7.52,
+      "rust_checked": 7.37
+    },
+    "hashmap": {
+      "nc": 21.36,
+      "c": 18.29,
+      "rust": 19.94,
+      "rust_checked": 19.75
+    },
+    "mt_collatz": {
+      "nc": 97.88,
+      "c": 118.92,
+      "rust": 85.64,
+      "rust_checked": 142.47
+    },
+    "fib": {
+      "nc": 22.09,
+      "c": 64.77,
+      "rust": 124.37,
+      "rust_checked": 201.18
+    }
+  },
+  "min_max_ms": {
+    "json_rt": {
+      "nc": [
+        6.1,
+        6.33
+      ],
+      "c": [
+        4.78,
+        5.28
+      ],
+      "rust": [
+        7.29,
+        8.55
+      ],
+      "rust_checked": [
+        7.23,
+        7.4
+      ]
+    },
+    "hashmap": {
+      "nc": [
+        20.5,
+        22.9
+      ],
+      "c": [
+        17.51,
+        20.16
+      ],
+      "rust": [
+        19.81,
+        23.34
+      ],
+      "rust_checked": [
+        19.53,
+        20.5
+      ]
+    },
+    "mt_collatz": {
+      "nc": [
+        96.99,
+        98.3
+      ],
+      "c": [
+        117.96,
+        121.0
+      ],
+      "rust": [
+        84.82,
+        91.09
+      ],
+      "rust_checked": [
+        140.89,
+        143.36
+      ]
+    },
+    "fib": {
+      "nc": [
+        21.74,
+        22.35
+      ],
+      "c": [
+        64.03,
+        65.17
+      ],
+      "rust": [
+        121.64,
+        124.42
+      ],
+      "rust_checked": [
+        198.29,
+        201.94
+      ]
+    }
+  },
+  "ratios_vs_c": {
+    "json_rt": {
+      "nc": 1.27,
+      "c": 1.0,
+      "rust": 1.52,
+      "rust_checked": 1.49
+    },
+    "hashmap": {
+      "nc": 1.17,
+      "c": 1.0,
+      "rust": 1.09,
+      "rust_checked": 1.08
+    },
+    "mt_collatz": {
+      "nc": 0.82,
+      "c": 1.0,
+      "rust": 0.72,
+      "rust_checked": 1.2
+    },
+    "fib": {
+      "nc": 0.34,
+      "c": 1.0,
+      "rust": 1.92,
+      "rust_checked": 3.11
+    }
+  }
+}
