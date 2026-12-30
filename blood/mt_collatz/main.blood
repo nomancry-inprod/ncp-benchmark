@@ -1,0 +1,30 @@
+namespace bench
+
+priv fn collatz_range(start: i64, end_incl: i64) -> i64 {
+    let total: i64 = 0
+    let i = start
+    while i <= end_incl {
+        let n = i
+        let steps: i64 = 0
+        while n > 1 {
+            if n % 2 == 0 { n = n / 2 } else { n = 3 * n + 1 }
+            steps += 1
+        }
+        total += steps
+        i += 1
+    }
+    total
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.tasks.PoolTasks } {
+        let (a, b, c, d) = all {
+            collatz_range(1, 250000),
+            collatz_range(250001, 500000),
+            collatz_range(500001, 750000),
+            collatz_range(750001, 1000000),
+        }
+        let total = a + b + c + d
+        std.sys.Stdio.write_out("$total\n")?
+    }
+}

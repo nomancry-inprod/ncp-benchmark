@@ -1,0 +1,11 @@
+namespace bench
+
+priv fn fib(n: i64) -> i64 {
+    if n < 2 { return n }
+    fib(n - 1) + fib(n - 2)
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let total = fib(38)
+    std.sys.Stdio.write_out("$total\n")?
+}

@@ -1,58 +1,28 @@
 name: Benchmark
-
 on:
   workflow_dispatch:
     inputs:
       runs:
-        description: Timed runs per workload and language
-        default: "9"
-
+        description: Timed pairs per suite
+        default: "20"
 permissions:
   contents: read
-
-# Never let two measurements share a queue slot.
-concurrency:
-  group: benchmark
-
-env:
-  NC_VERSION: v4.4.0
-  NC_SHA256: 80c13a9b22b570a30009dcc8940e5c6ce83156582df2e71a1ea617110adfdf3f
-  RUST_VERSION: 1.96.1
-  GOTOOLCHAIN: go1.24.1
-
 jobs:
-  bench:
+  compare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-
-      - name: Install toolchains
-        run: |
-          set -euo pipefail
-          curl -fsSL -o "$RUNNER_TEMP/nc.tar.gz" \
-            "https://github.com/nomancry-inprod/nomancry/releases/download/${NC_VERSION}/nc-linux-x86_64.tar.gz"
-          echo "${NC_SHA256}  $RUNNER_TEMP/nc.tar.gz" | sha256sum -c -
-          mkdir "$RUNNER_TEMP/nc"
-          tar -xzf "$RUNNER_TEMP/nc.tar.gz" -C "$RUNNER_TEMP/nc"
-          nc_bin="$(find "$RUNNER_TEMP/nc" -type f -name nc -print -quit)"
-          test -x "$nc_bin"
-          echo "NC_BIN=$nc_bin" >> "$GITHUB_ENV"
-          rustup toolchain install "$RUST_VERSION" --profile minimal
-          rustup default "$RUST_VERSION"
-          python3 -m venv "$RUNNER_TEMP/zig"
-          "$RUNNER_TEMP/zig/bin/pip" install --quiet ziglang==0.17.1
-          mkdir "$RUNNER_TEMP/bin"
-          ln -s "$("$RUNNER_TEMP/zig/bin/python" -c 'import os, ziglang; print(os.path.dirname(ziglang.__file__))')/zig" "$RUNNER_TEMP/bin/zig"
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-
-      - name: Run benchmark
+        with:
+          persist-credentials: false
+      - name: Compare NC and Blood on one host
         env:
-          BENCH_RUNS: ${{ inputs.runs }}
-        run: python3 run_bench.py
-
+          PAIRS: ${{ inputs.runs }}
+        run: bash blood/online.sh "$PAIRS"
       - uses: actions/upload-artifact@v4
         with:
-          name: results
-          path: results.json
+          name: blood-vs-nc
+          path: |
+            blood/results.json
+            blood/repeat.json
           if-no-files-found: error
