@@ -1,5 +1,6 @@
 """Compare release executables. No network needed once the tools are installed."""
 from pathlib import Path
+import tempfile
 import argparse, datetime, hashlib, json, math, os, platform, random, shutil, statistics, subprocess, time
 
 ROOT = Path(__file__).resolve().parent
@@ -67,9 +68,11 @@ def main():
     parser.add_argument('--reuse',action='store_true')
     args=parser.parse_args()
     cases=args.cases
+    with_cache = tempfile.TemporaryDirectory(prefix="nc-blood-")
+    cache_root = Path(with_cache.name)
     if args.check:
         for case in cases:
-            try:build(case,args.check,OUT/('probe-'+case))
+            try:build(case,args.check,cache_root/case)
             except Exception as e:print(e,flush=True)
         return
     assert args.pairs>=4 and args.pairs%2==0
@@ -86,7 +89,7 @@ def main():
             if args.reuse:
                 data['builds'][c][l]={'sha256':digest(executable(c,l))}
             else:
-                data['builds'][c][l]=build(c,l,OUT/str(stamp.timestamp())/c)
+                data['builds'][c][l]=build(c,l,cache_root/c)
     rng=random.Random(1234)
     for k in range(-2,args.pairs):
         order=cases[:]
