@@ -15,8 +15,8 @@ concurrency:
   group: benchmark
 
 env:
-  NC_VERSION: v4.0.0
-  NC_SHA256: e93d1be9eebb8a150ae00bc78c2ac0aa6ace02d3c57186ffd17ebc5598086d56
+  NC_VERSION: v4.4.0
+  NC_SHA256: 80c13a9b22b570a30009dcc8940e5c6ce83156582df2e71a1ea617110adfdf3f
   RUST_VERSION: 1.96.1
   GOTOOLCHAIN: go1.24.1
 
