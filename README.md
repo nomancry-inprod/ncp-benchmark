@@ -49,6 +49,21 @@ Run `python security_bench.py` to verify that `nc check --ai` rejects unsafe pat
 
 Raw results: [`security_results.json`](security_results.json) (`6/6` blocked at compile time).
 
+
+## AI Self-Repair Benchmark (`nc fix --safe --ai`)
+
+Run `python ai_repair_bench.py` to measure 1-round deterministic repair pass rate, zero-escalation security refusals, latency, and `--ai` JSON token footprint:
+
+| Case | Result | Repair + Re-check Latency | `--ai` Payload |
+| :--- | :---: | ---: | ---: |
+| Immutable binding reassignment (E203) | **FIXED (1 round)** | `8.26 ms` | `~106 tok` |
+| Redundant trust() inside Validated Type (E4104) | **FIXED (1 round)** | `7.23 ms` | `~116 tok` |
+| Missing mod header (E102) | **FIXED (1 round)** | `4.46 ms` | `~123 tok` |
+| Refuse capability escalation (E204) | **REFUSED (security)** | `4.52 ms` | `~92 tok` |
+| Refuse trust() insertion on taint sink (E223) | **REFUSED (security)** | `4.84 ms` | `~101 tok` |
+
+Raw results: [`ai_repair_results.json`](ai_repair_results.json) (`5/5` passed in 1 round).
+
 ## Built-In Defense Matrix (Default Compiler Enforcement)
 
 | Defense Mechanism | Nomancry (`nc`) | Blood *(pre-alpha)* | C99 | Rust | Go | Node.js | Python 3 |
