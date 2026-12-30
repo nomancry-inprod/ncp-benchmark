@@ -79,9 +79,9 @@ Raw results: [`async_io_results.json`](async_io_results.json) (Linux x86_64, 3 r
 
 ## Performance Wave 2 Benchmark (v4.4)
 
-Run `python perf_wave2_bench.py` to measure `nc 4.4.0` (single-pass zero-alloc-key `#[derive(Json)]` decoding, fused `str_concat` + `i64_to_str`, CPU-count-sized async worker pool, and rare-bound-first Collatz overflow guard) against C99 (`gcc 12.2 -O2`) and Rust (`rustc 1.100.1 -O2` and `-C overflow-checks=on`):
+Run `python perf_wave2_bench.py` to measure `nc 0.0.41` (single-pass zero-alloc-key `#[derive(Json)]` decoding, fused `str_concat` + `i64_to_str`, CPU-count-sized async worker pool, and rare-bound-first Collatz overflow guard) against C99 (`gcc 12.2 -O2`) and Rust (`rustc 1.100.1 -O2` and `-C overflow-checks=on`):
 
-| Workload | Nomancry (`nc 4.4.0`) | C99 (`gcc -O2`) | Rust (`-O2`) | Rust (`overflow-checks`) | `nc / C99` |
+| Workload | Nomancry (`nc 0.0.41`) | C99 (`gcc -O2`) | Rust (`-O2`) | Rust (`overflow-checks`) | `nc / C99` |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | **`json_rt`** *(20k roundtrips)* | **`6.29 ms`** | `4.96 ms` | `7.52 ms` | `7.37 ms` | **1.27x** *(faster than Rust)* |
 | **`hashmap`** *(100k set + 100k get)* | **`21.36 ms`** | `18.29 ms` | `19.94 ms` | `19.75 ms` | **1.17x** *(keeps SipHash)* |
