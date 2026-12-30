@@ -64,7 +64,7 @@ pub fn main() -> i64 {
         """mod probe_no_heap
 #[no_heap]
 pub fn bad() -> vec[i64] {
-    let v: vec[i64] = vec_new()
+    let v: vec[i64] = [1, 2, 3]
     return v
 }
 """,
