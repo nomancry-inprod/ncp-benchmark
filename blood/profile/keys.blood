@@ -1,0 +1,57 @@
+namespace bench
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let keys: Vec<str> = []
+    let j: i64 = 0
+    while j < 20000 {
+        keys.push("k$j")
+        j += 1
+    }
+    let i: i64 = 0
+    let size: i64 = 0
+    let t0 = std.perf.now_ns()
+    while i < 200000 {
+        let number = i % 20000
+        let k = "k$number"
+        size += k.len().to_i64()
+        i += 1
+    }
+    let t1 = std.perf.now_ns()
+    let m: Map<str, i64> = Map.new()
+    i = 0
+    let t2 = std.perf.now_ns()
+    while i < 100000 {
+        let k = keys[(i % 20000).to_u64()]
+        let prev = m.lookup(k) ?? 0
+        m.insert_str_view(k, prev + (i % 97) + 1)
+        i += 1
+    }
+    let t3 = std.perf.now_ns()
+    let total: i64 = 0
+    let r: i64 = 0
+    while r < 5 {
+        j = 0
+        while j < 20000 {
+            let k = keys[j.to_u64()]
+            let v = m.lookup(k) ?? 0
+            total += v
+            j += 1
+        }
+        r += 1
+    }
+    let t4 = std.perf.now_ns()
+    i = 0
+    while i < 100000 {
+        let k = keys[(i % 20000).to_u64()]
+        m.insert_str_view(k, i)
+        i += 1
+    }
+    let t5 = std.perf.now_ns()
+    let sum: i64 = 0
+    j = 0
+    while j < 20000 {
+        sum += m.lookup(keys[j.to_u64()]) ?? 0
+        j += 1
+    }
+    std.sys.Stdio.write_out("${t1 - t0}\n${t3 - t2}\n${t4 - t3}\n${t5 - t4}\n$size\n$total\n$sum\n")?
+}
