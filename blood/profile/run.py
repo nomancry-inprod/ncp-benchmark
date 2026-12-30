@@ -21,10 +21,12 @@ CHECKS = {
     "hashmap": ([], [24498425]),
     "json_rt": ([], [300070000]),
     "map": (["upsert", "read"], [24498425]),
+    "long": (["upsert", "read"], [24498425]),
+    "integer": (["upsert", "read"], [24498425]),
     "secure": (["upsert", "read"], [24498425]),
-    "keys": (["format_len", "cached_upsert", "cached_read", "cached_set"],
-             [1088900, 24498425, 1799990000]),
-    "json": (["roundtrip", "encode_len", "decode_vec"], [300070000, 1036670, 300070000]),
+    "keys": (["format_len", "cached_upsert", "cached_read", "cached_set", "direct_read"],
+             [24498425, 1088900, 24498425, 1799990000]),
+    "json": (["roundtrip", "encode_len", "decode_vec", "decode_index", "decode_hot"], [300070000, 300890000, 300070000, 1036670, 300070000]),
 }
 ORDER = [(0, 1, 2), (2, 1, 0), (1, 2, 0), (0, 2, 1), (2, 0, 1), (1, 0, 2)]
 
@@ -61,7 +63,7 @@ def invoke(case, exe):
     if nums[len(labels):] != expected or any(t <= 0 for t in nums[:len(labels)]):
         raise RuntimeError((case, exe, raw, expected))
     values = dict(zip(labels,nums))
-    if case in ("map", "secure"):
+    if case in ("map", "secure", "integer", "long"):
         values["map_total"] = sum(values.values())
     if case == "keys":
         values["cached_total"] = values["cached_upsert"] + values["cached_read"]

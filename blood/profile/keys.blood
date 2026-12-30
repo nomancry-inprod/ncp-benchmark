@@ -40,6 +40,19 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
         r += 1
     }
     let t4 = std.perf.now_ns()
+    let direct: i64 = 0
+    r = 0
+    let ta = std.perf.now_ns()
+    while r < 5 {
+        j = 0
+        while j < 20000 {
+            let x = m.lookup(keys[j.to_u64()]) ?? 0
+            direct += x
+            j += 1
+        }
+        r += 1
+    }
+    let tb = std.perf.now_ns()
     i = 0
     while i < 100000 {
         let k = keys[(i % 20000).to_u64()]
@@ -53,5 +66,5 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
         sum += m.lookup(keys[j.to_u64()]) ?? 0
         j += 1
     }
-    std.sys.Stdio.write_out("${t1 - t0}\n${t3 - t2}\n${t4 - t3}\n${t5 - t4}\n$size\n$total\n$sum\n")?
+    std.sys.Stdio.write_out("${t1 - t0}\n${t3 - t2}\n${t4 - t3}\n${t5 - tb}\n${tb - ta}\n$direct\n$size\n$total\n$sum\n")?
 }

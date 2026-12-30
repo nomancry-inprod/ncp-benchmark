@@ -39,6 +39,19 @@ pub fn main() uses [IO, Clock] {
         r = r + 1
     }
     let t4 = mono_now_ns()
+    let mut direct: i64 = 0
+    r = 0
+    let ta = mono_now_ns()
+    while r < 5 {
+        j = 0
+        while j < 20000 {
+            let x = match m.get(keys[j]) { Some(v) => v, None => 0 }
+            direct = direct + x
+            j = j + 1
+        }
+        r = r + 1
+    }
+    let tb = mono_now_ns()
     i = 0
     while i < 100000 {
         let k = keys.get(i % 20000).unwrap_or("")
@@ -55,7 +68,9 @@ pub fn main() uses [IO, Clock] {
     print_i64(t1 - t0)
     print_i64(t3 - t2)
     print_i64(t4 - t3)
-    print_i64(t5 - t4)
+    print_i64(t5 - tb)
+    print_i64(tb - ta)
+    print_i64(direct)
     print_i64(size)
     print_i64(total)
     print_i64(sum)

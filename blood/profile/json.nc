@@ -8,6 +8,16 @@ struct Item {
     tag: str,
 }
 
+fn value(raw: str) -> i64 {
+    match Item_from_json(raw) {
+        Ok(dec) => {
+            let a = if dec.active { 1 } else { 0 }
+            return dec.id + dec.score + a + str_len(dec.tag)
+        }
+        Err(_) => { return -1 }
+    }
+}
+
 pub fn main() uses [IO, Clock] {
     let mut total: i64 = 0
     let mut i: i64 = 0
@@ -57,9 +67,33 @@ pub fn main() uses [IO, Clock] {
         i = i + 1
     }
     let t5 = mono_now_ns()
+    let mut direct: i64 = 0
+    i = 0
+    let t6 = mono_now_ns()
+    while i < 20000 {
+        direct = direct + value(docs[i])
+        i = i + 1
+    }
+    let t7 = mono_now_ns()
+    let d0 = docs.get(999).unwrap_or("")
+    let d1 = docs.get(4566).unwrap_or("")
+    let d2 = docs.get(12051).unwrap_or("")
+    let d3 = docs.get(18704).unwrap_or("")
+    let mut hot: i64 = 0
+    i = 0
+    let t8 = mono_now_ns()
+    while i < 5000 {
+        hot = hot + value(d0) + value(d1) + value(d2) + value(d3)
+        i = i + 1
+    }
+    let t9 = mono_now_ns()
     print_i64(t1 - t0)
     print_i64(t3 - t2)
     print_i64(t5 - t4)
+    print_i64(t7 - t6)
+    print_i64(t9 - t8)
+    print_i64(direct)
+    print_i64(hot)
     print_i64(total)
     print_i64(size)
     print_i64(check)
