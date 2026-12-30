@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """Live compile-time security & defense verification suite for ncp-benchmark."""
 import json
+import os
 import pathlib
+import shutil
 import subprocess
 import tempfile
 import time
 
-NC_BIN = pathlib.Path(r"d:\Projects\Github\nomancry-inprod\nomancry\target\release\nc.exe")
+NC_BIN = pathlib.Path(
+    os.environ.get("NC_BIN")
+    or shutil.which("nc")
+    or r"d:\Projects\Github\nomancry-inprod\nomancry\target\release\nc.exe"
+)
 ROOT = pathlib.Path(__file__).resolve().parent
 
 PROBES = [
@@ -60,6 +66,26 @@ pub fn main() -> i64 {
 pub fn bad() -> vec[i64] {
     let v: vec[i64] = vec_new()
     return v
+}
+""",
+    ),
+    (
+        "Validated type trust() bypass",
+        "E4104_VALIDATED_BYPASS",
+        """mod probe_vt_bypass
+type UserId = i64 where self > 0
+pub fn parse_bad(raw: untrusted[str]) -> res[UserId, str] {
+    return UserId.parse(trust(raw))
+}
+""",
+    ),
+    (
+        "Out-of-domain validated literal",
+        "E4101_VALIDATED_LITERAL",
+        """mod probe_vt_lit
+type Port = i64 where self >= 1 && self <= 65535
+pub fn bad_port() -> Port {
+    return Port(70000)
 }
 """,
     ),
