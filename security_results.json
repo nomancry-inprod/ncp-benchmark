@@ -6,7 +6,7 @@
     "codes": [
       "E204_MISSING_CAPABILITY"
     ],
-    "check_ms": 48.5
+    "check_ms": 4.21
   },
   {
     "probe": "Secret leak to stdout",
@@ -15,7 +15,7 @@
     "codes": [
       "E216_SECRET_LEAK"
     ],
-    "check_ms": 32.76
+    "check_ms": 2.85
   },
   {
     "probe": "Linear resource reuse / double-spend",
@@ -24,7 +24,7 @@
     "codes": [
       "E219_USE_AFTER_MOVE"
     ],
-    "check_ms": 46.66
+    "check_ms": 2.76
   },
   {
     "probe": "Heap allocation inside #[no_heap]",
@@ -36,6 +36,24 @@
       "E262_NO_HEAP_VIOLATION",
       "E262_NO_HEAP_VIOLATION"
     ],
-    "check_ms": 75.93
+    "check_ms": 2.58
+  },
+  {
+    "probe": "Validated type trust() bypass",
+    "expected_code": "E4104_VALIDATED_BYPASS",
+    "blocked": true,
+    "codes": [
+      "E4104_VALIDATED_BYPASS"
+    ],
+    "check_ms": 2.81
+  },
+  {
+    "probe": "Out-of-domain validated literal",
+    "expected_code": "E4101_VALIDATED_LITERAL",
+    "blocked": true,
+    "codes": [
+      "E4101_VALIDATED_LITERAL"
+    ],
+    "check_ms": 2.95
   }
 ]

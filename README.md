@@ -40,12 +40,14 @@ Run `python security_bench.py` to verify that `nc check --ai` rejects unsafe pat
 
 | Attack / Footgun Probe | Expected Code | Result | Check Latency |
 | :--- | :--- | :---: | ---: |
-| Missing capability (ambient file read) | `E204_MISSING_CAPABILITY` | **BLOCKED** | `48.50 ms` |
-| Secret leak to stdout (`secret[str]` → `print`) | `E216_SECRET_LEAK` | **BLOCKED** | `32.76 ms` |
-| Linear resource reuse / double-spend | `E219_USE_AFTER_MOVE` | **BLOCKED** | `46.66 ms` |
-| Heap allocation inside `#[no_heap]` | `E262_NO_HEAP_VIOLATION` | **BLOCKED** | `75.93 ms` |
+| Missing capability (ambient file read) | `E204_MISSING_CAPABILITY` | **BLOCKED** | `4.21 ms` |
+| Secret leak to stdout (`secret[str]` → `print`) | `E216_SECRET_LEAK` | **BLOCKED** | `2.85 ms` |
+| Linear resource reuse / double-spend | `E219_USE_AFTER_MOVE` | **BLOCKED** | `2.76 ms` |
+| Heap allocation inside `#[no_heap]` | `E262_NO_HEAP_VIOLATION` | **BLOCKED** | `2.58 ms` |
+| Validated type `trust()` bypass | `E4104_VALIDATED_BYPASS` | **BLOCKED** | `2.81 ms` |
+| Out-of-domain validated literal | `E4101_VALIDATED_LITERAL` | **BLOCKED** | `2.95 ms` |
 
-Raw results: [`security_results.json`](security_results.json) (`4/4` blocked at compile time).
+Raw results: [`security_results.json`](security_results.json) (`6/6` blocked at compile time).
 
 ## Built-In Defense Matrix (Default Compiler Enforcement)
 
