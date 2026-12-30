@@ -19,7 +19,7 @@ static int64_t collatz_range(int64_t start, int64_t end_incl) {
         int64_t n = i;
         int64_t steps = 0;
         while (n > 1) {
-            if ((n & 1) == 0) n >>= 1;
+            if (n % 2 == 0) n /= 2;
             else n = 3 * n + 1;
             steps++;
         }

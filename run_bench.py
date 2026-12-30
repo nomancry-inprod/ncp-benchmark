@@ -24,27 +24,55 @@ LABELS = {
     "js": "Node.js",
     "py": "Python 3",
 }
-NC_BIN = pathlib.Path(r"d:\Projects\Github\nomancry-inprod\nomancry\target\release\nc.exe")
-RUNS = 3
+EXE = ".exe" if os.name == "nt" else ""
+# NC_BIN overrides the default, which is a release build in a sibling `nomancry` checkout.
+NC_BIN = pathlib.Path(os.environ.get("NC_BIN") or ROOT.parent / "nomancry" / "target" / "release" / f"nc{EXE}")
+RUNS = int(os.environ.get("BENCH_RUNS", "5"))
+# zig cc targets the host CPU by default; rustc and go target the baseline CPU.
+ZIG_CC = ["zig", "cc", "-std=c99", "-O2", "-mcpu=baseline"]
 
 
 def run_cmd(cmd, env=None, cwd=None):
-    return subprocess.run(cmd, env=env, cwd=cwd, capture_output=True, text=True, check=True)
+    r = subprocess.run(cmd, env=env, cwd=cwd, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"{cmd} exited with {r.returncode}:\n{r.stderr or r.stdout}")
+    return r
+
+
+def tool_versions():
+    cmds = {
+        "nc": [str(NC_BIN), "--version"],
+        "zig": ["zig", "version"],
+        "rustc": ["rustc", "--version"],
+        "go": ["go", "version"],
+        "node": ["node", "--version"],
+        "python": [sys.executable, "--version"],
+    }
+    return {name: run_cmd(cmd).stdout.strip() for name, cmd in cmds.items()}
+
+
+def cpu_model():
+    cpuinfo = pathlib.Path("/proc/cpuinfo")
+    if cpuinfo.exists():
+        for line in cpuinfo.read_text(encoding="utf-8").splitlines():
+            if line.startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    return platform.processor()
 
 
 def build_target(lang: str, wl: str):
     wdir = ROOT / "workloads" / wl
-    out_exe = BUILD / f"{wl}_{lang}.exe"
+    out_exe = BUILD / f"{wl}_{lang}{EXE}"
     if lang == "nc":
         out_c = BUILD / f"{wl}_nc.c"
         r = run_cmd([str(NC_BIN), "emit-c", str(wdir / f"{wl}.nc")])
         out_c.write_text(r.stdout, encoding="utf-8")
         extra = ["-lws2_32", "-lbcrypt"] if os.name == "nt" else ["-pthread"]
-        run_cmd(["zig", "cc", "-std=c99", "-O2", "-DNDEBUG", str(out_c), "-o", str(out_exe), *extra])
+        run_cmd([*ZIG_CC, "-DNDEBUG", str(out_c), "-o", str(out_exe), *extra])
         return [str(out_exe)]
     if lang == "c":
         extra = [] if os.name == "nt" else ["-pthread"]
-        run_cmd(["zig", "cc", "-std=c99", "-O2", "-Wall", "-Wextra", str(wdir / f"{wl}.c"), "-o", str(out_exe), *extra])
+        run_cmd([*ZIG_CC, "-Wall", "-Wextra", str(wdir / f"{wl}.c"), "-o", str(out_exe), *extra])
         return [str(out_exe)]
     if lang == "rust":
         run_cmd(["rustc", "-C", "opt-level=2", str(wdir / f"{wl}.rs"), "-o", str(out_exe)])
@@ -62,19 +90,25 @@ def build_target(lang: str, wl: str):
     raise ValueError(lang)
 
 
-def measure(cmd):
-    # 1 warmup
-    w = subprocess.run(cmd, capture_output=True, text=True, check=True)
-    expected = w.stdout.strip()
-    times = []
-    for _ in range(RUNS):
-        t0 = time.perf_counter()
-        r = subprocess.run(cmd, capture_output=True, text=True, check=True)
-        dt = (time.perf_counter() - t0) * 1000.0
-        if r.stdout.strip() != expected:
-            raise RuntimeError(f"Output mismatch for {cmd}: {r.stdout.strip()} != {expected}")
-        times.append(dt)
-    return expected, statistics.median(times)
+def measure_all(cmds):
+    """Time all languages round-robin so machine drift affects every one of them."""
+    langs = list(cmds)
+    times = {lang: [] for lang in langs}
+    expected = None
+    for round_no in range(1 + RUNS):  # round 0 is the warmup
+        shift = round_no % len(langs)
+        for lang in langs[shift:] + langs[:shift]:
+            t0 = time.perf_counter()
+            r = subprocess.run(cmds[lang], capture_output=True, text=True, check=True)
+            dt = (time.perf_counter() - t0) * 1000.0
+            out = r.stdout.strip()
+            if expected is None:
+                expected = out
+            elif out != expected:
+                raise RuntimeError(f"Output mismatch for {cmds[lang]}: {out} != {expected}")
+            if round_no > 0:
+                times[lang].append(dt)
+    return expected, times
 
 
 def main():
@@ -82,29 +116,31 @@ def main():
         shutil.rmtree(BUILD)
     BUILD.mkdir(parents=True, exist_ok=True)
 
+    versions = tool_versions()
+    print(json.dumps(versions, indent=2), flush=True)
     results = {}
+    spread = {}
     outputs = {}
     for wl in WORKLOADS:
-        results[wl] = {}
-        ref_out = None
+        print(f"[{wl}] building...", flush=True)
+        cmds = {lang: build_target(lang, wl) for lang in LANGS}
+        outputs[wl], times = measure_all(cmds)
+        results[wl] = {lang: round(statistics.median(t), 2) for lang, t in times.items()}
+        spread[wl] = {lang: [round(min(t), 2), round(max(t), 2)] for lang, t in times.items()}
         for lang in LANGS:
-            print(f"[{wl}] building & running {lang}...", flush=True)
-            cmd = build_target(lang, wl)
-            out, med = measure(cmd)
-            if ref_out is None:
-                ref_out = out
-            elif out != ref_out:
-                raise RuntimeError(f"Cross-lang mismatch in {wl}/{lang}: {out} != {ref_out}")
-            results[wl][lang] = round(med, 2)
-            print(f"   -> {out} | median {med:.2f} ms", flush=True)
-        outputs[wl] = ref_out
+            lo, hi = spread[wl][lang]
+            print(f"   {lang:12s} median {results[wl][lang]:9.2f} ms  [{lo:.2f} .. {hi:.2f}]", flush=True)
 
     payload = {
         "date_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "platform": platform.platform(),
+        "cpu": cpu_model(),
+        "cpu_count": os.cpu_count(),
+        "versions": versions,
         "runs_per_workload": RUNS,
         "outputs": outputs,
         "results_ms": results,
+        "min_max_ms": spread,
     }
     (ROOT / "results.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print("Saved results.json")

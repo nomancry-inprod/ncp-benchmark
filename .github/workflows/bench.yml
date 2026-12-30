@@ -1,0 +1,58 @@
+name: Benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Timed runs per workload and language
+        default: "9"
+
+permissions:
+  contents: read
+
+# Never let two measurements share a queue slot.
+concurrency:
+  group: benchmark
+
+env:
+  NC_VERSION: v4.0.0
+  NC_SHA256: e93d1be9eebb8a150ae00bc78c2ac0aa6ace02d3c57186ffd17ebc5598086d56
+  RUST_VERSION: 1.96.1
+  GOTOOLCHAIN: go1.24.1
+
+jobs:
+  bench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install toolchains
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/nc.tar.gz" \
+            "https://github.com/nomancry-inprod/nomancry/releases/download/${NC_VERSION}/nc-linux-x86_64.tar.gz"
+          echo "${NC_SHA256}  $RUNNER_TEMP/nc.tar.gz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/nc"
+          tar -xzf "$RUNNER_TEMP/nc.tar.gz" -C "$RUNNER_TEMP/nc"
+          nc_bin="$(find "$RUNNER_TEMP/nc" -type f -name nc -print -quit)"
+          test -x "$nc_bin"
+          echo "NC_BIN=$nc_bin" >> "$GITHUB_ENV"
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+          python3 -m venv "$RUNNER_TEMP/zig"
+          "$RUNNER_TEMP/zig/bin/pip" install --quiet ziglang==0.17.1
+          mkdir "$RUNNER_TEMP/bin"
+          ln -s "$("$RUNNER_TEMP/zig/bin/python" -c 'import os, ziglang; print(os.path.dirname(ziglang.__file__))')/zig" "$RUNNER_TEMP/bin/zig"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Run benchmark
+        env:
+          BENCH_RUNS: ${{ inputs.runs }}
+        run: python3 run_bench.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: results.json
+          if-no-files-found: error
