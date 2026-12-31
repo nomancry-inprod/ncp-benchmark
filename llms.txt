@@ -1,6 +1,6 @@
 # ncp-benchmark (`nomancry-inprod/ncp-benchmark`)
 
-> Reproducible benchmark harness comparing Nomancry (`nc` v0.0.41) workloads (`collatz`, `fib`, `hashmap`, `json_rt`, `mt_collatz`, `primes`), async I/O, security, and AI self-repair metrics.
+> Reproducible benchmark harness comparing Nomancry (`nc` v0.0.44) workloads (`collatz`, `fib`, `hashmap`, `json_rt`, `mt_collatz`, `primes`), async I/O, security, and AI self-repair metrics.
 
 ## Primary Links
 - [README](README.md): Benchmark methodology, hardware specs, and reproduction commands
