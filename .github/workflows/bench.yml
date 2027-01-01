@@ -19,7 +19,7 @@ concurrency:
   group: benchmark
 
 env:
-  NC_REV: b96a1b6d03165dde53bc9ee405cee60abebfc27d
+  NC_REV: 1737d19b522b07f8e60788bd36a48da1d78948e2
   RUST_VERSION: 1.96.1
   GOTOOLCHAIN: go1.24.1
 
