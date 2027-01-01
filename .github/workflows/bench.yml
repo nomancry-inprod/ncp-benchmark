@@ -3,6 +3,10 @@ name: Benchmark
 on:
   workflow_dispatch:
     inputs:
+      native_cpu:
+        description: Enable AES-NI for NC and C99 on supported x86-64 runners
+        type: boolean
+        default: false
       runs:
         description: Timed runs per workload and language
         default: "9"
@@ -15,8 +19,7 @@ concurrency:
   group: benchmark
 
 env:
-  NC_VERSION: v0.0.44
-  NC_SHA256: 80c13a9b22b570a30009dcc8940e5c6ce83156582df2e71a1ea617110adfdf3f
+  NC_REV: 2a0bbffc55db9e5c6d790f1d543f8d35190fa05d
   RUST_VERSION: 1.96.1
   GOTOOLCHAIN: go1.24.1
 
@@ -27,17 +30,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - uses: actions/checkout@v5
+        with:
+          repository: nomancry-inprod/nomancry
+          ref: ${{ env.NC_REV }}
+          path: nc-source
+          persist-credentials: false
+
       - name: Install toolchains
         run: |
           set -euo pipefail
-          curl -fsSL -o "$RUNNER_TEMP/nc.tar.gz" \
-            "https://github.com/nomancry-inprod/nomancry/releases/download/${NC_VERSION}/nc-linux-x86_64.tar.gz"
-          echo "${NC_SHA256}  $RUNNER_TEMP/nc.tar.gz" | sha256sum -c -
-          mkdir "$RUNNER_TEMP/nc"
-          tar -xzf "$RUNNER_TEMP/nc.tar.gz" -C "$RUNNER_TEMP/nc"
-          nc_bin="$(find "$RUNNER_TEMP/nc" -type f -name nc -print -quit)"
-          test -x "$nc_bin"
-          echo "NC_BIN=$nc_bin" >> "$GITHUB_ENV"
           rustup toolchain install "$RUST_VERSION" --profile minimal
           rustup default "$RUST_VERSION"
           python3 -m venv "$RUNNER_TEMP/zig"
@@ -46,8 +48,17 @@ jobs:
           ln -s "$("$RUNNER_TEMP/zig/bin/python" -c 'import os, ziglang; print(os.path.dirname(ziglang.__file__))')/zig" "$RUNNER_TEMP/bin/zig"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
+      - name: Build pinned NC compiler
+        working-directory: nc-source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$NC_REV"
+          cargo build --release --locked --bin nc --target-dir "$RUNNER_TEMP/nc-build"
+          echo "NC_BIN=$RUNNER_TEMP/nc-build/release/nc" >> "$GITHUB_ENV"
+
       - name: Run benchmark
         env:
+          NC_NATIVE_CPU: ${{ inputs.native_cpu && '1' || '0' }}
           BENCH_RUNS: ${{ inputs.runs }}
         run: python3 run_bench.py
 

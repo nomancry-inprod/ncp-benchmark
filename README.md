@@ -146,6 +146,6 @@ Raw results: [`perf_wave2_results.json`](perf_wave2_results.json) (Linux x86_64,
 python run_bench.py
 ```
 
-Set `NC_BIN` to choose the `nc` binary and `BENCH_RUNS` to change the number of timed runs. To measure on GitHub instead, start the [Benchmark workflow](.github/workflows/bench.yml).
+Set `NC_BIN` to choose the `nc` binary and `BENCH_RUNS` to change the number of timed runs. To measure on GitHub instead, start the [Benchmark workflow](.github/workflows/bench.yml). The workflow builds NC from commit 2a0bbff in release mode. Leave native_cpu off for baseline measurements or enable it to pass -maes to both NC-generated C and C99 on Linux x86-64 with AES-NI. The artifact records the compiler revision and flags.
 
 Raw machine-readable output is saved to [`results.json`](results.json).

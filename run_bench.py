@@ -116,6 +116,11 @@ def main():
         shutil.rmtree(BUILD)
     BUILD.mkdir(parents=True, exist_ok=True)
 
+    if os.getenv("NC_NATIVE_CPU") == "1":
+        cpuinfo = pathlib.Path("/proc/cpuinfo")
+        if platform.machine() != "x86_64" or not cpuinfo.exists() or "aes" not in cpuinfo.read_text().split():
+            raise SystemExit("NC_NATIVE_CPU=1 requires Linux x86_64 with AES-NI")
+        ZIG_CC.append("-maes")
     versions = tool_versions()
     print(json.dumps(versions, indent=2), flush=True)
     results = {}
@@ -137,6 +142,9 @@ def main():
         "cpu": cpu_model(),
         "cpu_count": os.cpu_count(),
         "versions": versions,
+        "nc_revision": os.getenv("NC_REV"),
+        "zig_cc": ZIG_CC,
+        "nc_extra_flags": ["-DNDEBUG"],
         "runs_per_workload": RUNS,
         "outputs": outputs,
         "results_ms": results,
