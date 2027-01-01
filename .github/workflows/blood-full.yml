@@ -1,0 +1,135 @@
+name: Blood vs NC Full 6-Workload
+on:
+  workflow_dispatch:
+    inputs:
+      pairs:
+        description: Timed rounds per workload (multiple of 4)
+        default: "20"
+
+permissions:
+  contents: read
+
+jobs:
+  compare-all:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Check out NC 1737d19 (Wave-4)
+        uses: actions/checkout@v5
+        with:
+          repository: nomancry-inprod/nomancry
+          ref: 1737d19b522b07f8e60788bd36a48da1d78948e2
+          path: nc-source
+          persist-credentials: false
+
+      - name: Build NC (release)
+        working-directory: nc-source
+        run: |
+          cargo build --locked --release --bin nc
+          echo "NC_BIN=$PWD/target/release/nc" >> "$GITHUB_ENV"
+
+      - name: Download Blood 0.0.27 & run all 6 workloads
+        env:
+          PAIRS: ${{ inputs.pairs }}
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          mkdir -p "$tmp/blood"
+          curl -fsSL --retry 3 -o "$tmp/blood.tar.gz" https://github.com/anomalyco/blood/releases/download/v0.0.27/blood-0.0.27-linux-x86_64.tar.gz
+          echo "cf8ed8424b7a6bf28425c3464ba9f4d4c005bd0a3c424a14df612ece0e28878a  $tmp/blood.tar.gz" | sha256sum -c -
+          tar -xzf "$tmp/blood.tar.gz" -C "$tmp/blood"
+          export PATH="$tmp/blood:$(dirname "$NC_BIN"):$PATH"
+          export BLOOD_STD_STORE="$tmp/blood/std-store"
+          export CC="$(command -v clang)"
+          export BLOOD_CC="$CC" BLOOD_CPU=x86-64 BLOOD_RELEASE_CC=clang
+          for case in fib collatz primes hashmap mt_collatz json_rt; do
+            cp "workloads/$case/$case.nc" "blood/$case/"
+          done
+          python3 - <<'PY'
+          import json, os, platform, random, statistics, subprocess, tempfile, time
+          from pathlib import Path
+
+          ROOT = Path("blood").resolve()
+          EXPECTED = dict(fib=39088169, primes=17984, collatz=22938602, hashmap=24498425, json_rt=300070000, mt_collatz=131434424)
+          CASES = list(EXPECTED)
+          PAIRS = int(os.getenv("PAIRS", "20"))
+          OUT = ROOT / "bin"
+          OUT.mkdir(exist_ok=True)
+          NC = os.environ["NC_BIN"]
+
+          def run(cmd, cwd=ROOT, env=None):
+              t = time.perf_counter_ns()
+              p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180)
+              elapsed = (time.perf_counter_ns() - t) / 1e6
+              if p.returncode:
+                  raise RuntimeError(f"{cmd}: {p.returncode}\n{(p.stdout+p.stderr).decode('utf-8','replace')[:2000]}")
+              return elapsed, p.stdout.decode("utf-8", "replace").strip()
+
+          cache = Path(tempfile.mkdtemp(prefix="nc-blood-full-"))
+          builds = {}
+          for case in CASES:
+              builds[case] = {}
+              folder = ROOT / case
+              env = os.environ.copy()
+              env["BLOOD_CACHE_DIR"] = str(cache / case / "bcache")
+              env["NC_CACHE_DIR"] = str(cache / case / "nc")
+              nc_bin = OUT / f"{case}-nc"
+              b_bin = OUT / f"{case}-blood"
+              ms_nc, _ = run([NC, "build", "--release", "--no-cache", f"{case}.nc", "-o", str(nc_bin)], folder, env)
+              ms_b, _ = run(["blood", "--db", str(cache / case / "blood"), "build", "--release", "--opt", "3", "bench.main", "-o", str(b_bin)], folder, env)
+              for label, bpath in [("nc", nc_bin), ("blood", b_bin)]:
+                  _, ans = run([str(bpath)])
+                  if ans != str(EXPECTED[case]):
+                      raise ValueError((case, label, ans, EXPECTED[case]))
+              builds[case]["nc_build_ms"] = round(ms_nc, 2)
+              builds[case]["blood_build_ms"] = round(ms_b, 2)
+              print(f"built {case}: nc={ms_nc:.1f}ms blood={ms_b:.1f}ms ok", flush=True)
+
+          raw = {c: [] for c in CASES}
+          rng = random.Random(42)
+          for k in range(-2, PAIRS):
+              order = CASES[:]
+              rng.shuffle(order)
+              for c in order:
+                  pair_order = ["nc", "blood"] if (k + CASES.index(c)) % 2 == 0 else ["blood", "nc"]
+                  pair = {}
+                  for lang in pair_order:
+                      ms, ans = run([str(OUT / f"{c}-{lang}")])
+                      assert ans == str(EXPECTED[c]), (c, lang, ans)
+                      pair[lang] = ms
+                  if k >= 0:
+                      raw[c].append(pair)
+
+          summary = {}
+          for c in CASES:
+              nc_m = statistics.median([p["nc"] for p in raw[c]])
+              b_m = statistics.median([p["blood"] for p in raw[c]])
+              ratio = b_m / nc_m
+              nc_wins = sum(p["nc"] < p["blood"] for p in raw[c])
+              summary[c] = dict(nc_ms=round(nc_m, 3), blood_ms=round(b_m, 3), blood_over_nc=round(ratio, 3), nc_wins=f"{nc_wins}/{PAIRS}")
+              print(f"{c:12} NC {nc_m:8.3f} ms  Blood {b_m:8.3f} ms  Blood/NC {ratio:.3f}x  NC wins {nc_wins}/{PAIRS}", flush=True)
+
+          geo = statistics.geometric_mean([v["blood_over_nc"] for v in summary.values()])
+          print(f"GEOMEAN Blood/NC = {geo:.3f}x", flush=True)
+
+          out = dict(
+              platform=platform.platform(),
+              cpu=next((l.split(":",1)[1].strip() for l in Path("/proc/cpuinfo").read_text().splitlines() if l.startswith("model name")), ""),
+              versions=dict(nc=run([NC, "--version"])[1], blood=run(["blood", "--version"])[1], clang=run(["clang", "--version"])[1].splitlines()[0]),
+              pairs=PAIRS,
+              builds=builds,
+              summary=summary,
+              geomean_blood_over_nc=round(geo, 3),
+          )
+          Path("blood/full_results.json").write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blood-full-results
+          path: blood/full_results.json
+          if-no-files-found: error
