@@ -33,6 +33,23 @@ Measured on a GitHub-hosted Linux runner ([run log](https://github.com/nomancry-
 | **`json_rt`** | **`0.51x`** (2.0x faster) | **`0.30x`** (3.3x faster) | **`0.31x`** (3.2x faster) | **`0.07x`** (15.3x faster) | **`0.04x`** (25.1x faster) | **`0.02x`** (52.1x faster) |
 | **`mt_collatz`** | `1.25x` | `1.24x` | **`0.64x`** (1.6x faster) | **`0.57x`** (1.8x faster) | **`0.07x`** (13.7x faster) | **`0.01x`** (131.0x faster) |
 
+## NC (`1737d19`) vs Blood `0.0.27` (Full 6-Workload Head-to-Head)
+
+Measured on a GitHub-hosted Linux runner ([run log](https://github.com/nomancry-inprod/ncp-benchmark/actions/runs/53076872302), `Intel(R) Xeon(R) 6975P-C`, Ubuntu 24.04, Clang 18.1.3 for both, 20 interleaved pairs per workload, identical verified stdout):
+
+| Workload | **NC (`1737d19`)** | **Blood (`0.0.27`)** | **Blood / NC** | **NC Wins (Pairs)** | Build Time (NC vs Blood) |
+| :--- | ---: | ---: | ---: | :---: | :---: |
+| **`fib(38)`** | **79.432 ms** | 136.948 ms | **`1.724x`** | **20/20** | 5,508 ms *(cold)* vs 1,317 ms |
+| **`primes`** | **6.464 ms** | 12.229 ms | **`1.892x`** | **20/20** | **287 ms** vs 1,205 ms |
+| **`collatz`** | **29.901 ms** | 38.443 ms | **`1.286x`** | **20/20** | **321 ms** vs 1,185 ms |
+| **`hashmap`** | **6.970 ms** | 8.113 ms | **`1.164x`** | **20/20** | **431 ms** vs 1,272 ms |
+| **`json_rt`** | **1.229 ms** | 1.840 ms | **`1.498x`** | **20/20** | **482 ms** vs 1,789 ms |
+| **`mt_collatz`** | **54.454 ms** | 84.127 ms | **`1.545x`** | **20/20** | **397 ms** vs 3,232 ms |
+| **Geomean** | — | — | **`1.498x`** | **120/120** | — |
+
+Raw results: [`blood/full_results.json`](blood/full_results.json) (reproduce via [`.github/workflows/blood-full.yml`](.github/workflows/blood-full.yml)).
+Targeted profiler (`hashmap` + `json_rt`, 36 rounds, [Run #53076429069](https://github.com/nomancry-inprod/ncp-benchmark/actions/runs/53076429069)): NC leads on `hashmap` (`8.971` vs `10.503 ms`), `secure` (`8.377` vs `12.368 ms`), `long` (`9.665` vs `13.798 ms`), `json_rt` (`1.633` vs `2.347 ms`), `json.decode_hot` (`0.728` vs `1.211 ms`), and `keys.format_len` (`0.384` vs `3.947 ms`). Blood edges slightly on `integer` map (`1.412` vs `1.513 ms`) and `keys.cached_total` (`3.314` vs `3.629 ms`).
+
 ## Security & Defense Verification (Live Compile-Time Probes)
 
 Run `python security_bench.py` to verify that `nc check --ai` rejects unsafe patterns **at compile time** before any binary is produced:

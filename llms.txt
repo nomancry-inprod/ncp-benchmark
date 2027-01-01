@@ -1,9 +1,11 @@
 # ncp-benchmark (`nomancry-inprod/ncp-benchmark`)
 
-> Reproducible benchmark harness comparing Nomancry (`nc` v0.0.44) workloads (`collatz`, `fib`, `hashmap`, `json_rt`, `mt_collatz`, `primes`), async I/O, security, and AI self-repair metrics.
+> Reproducible benchmark harness comparing Nomancry (`nc` v0.0.44, Wave-4 `1737d19`) workloads (`collatz`, `fib`, `hashmap`, `json_rt`, `mt_collatz`, `primes`) against C99, Rust, Rust (overflow-checked), Go, Node.js, Python 3, and Blood `0.0.27`, plus async I/O, security, and AI self-repair metrics.
 
 ## Primary Links
-- [README](README.md): Benchmark methodology, hardware specs, and reproduction commands
-- [run_bench.py](run_bench.py): Primary benchmark runner
-- [results.json](results.json): Latest verified benchmark outputs
+- [README](README.md): Latest verified 7-language (`Run #53072610980`) and Blood `0.0.27` 6-workload (`Run #53076872302`, 120/120 NC wins, `1.498x` geomean) results, methodology, and reproduction commands
+- [run_bench.py](run_bench.py): Primary 7-language benchmark runner
+- [results.json](results.json): Latest verified 7-language benchmark outputs (`NC 1737d19`)
+- [blood/full_results.json](blood/full_results.json): Latest verified Blood `0.0.27` vs NC `1737d19` 6-workload outputs
+- [.github/workflows/blood-full.yml](.github/workflows/blood-full.yml): Full 6-workload Blood vs NC workflow
 - [workloads/](workloads/): Core workload definitions
