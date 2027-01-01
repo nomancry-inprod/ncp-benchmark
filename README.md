@@ -10,28 +10,28 @@ Every language computes the **exact same algorithm** and stdout is **verified id
 
 | Workload | Verified Output | Nomancry (`nc`) | C99 (`zig cc -O2`) | Rust (`-O2`) | Rust (overflow checks) | Go | Node.js | Python 3 |
 | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **`fib(38)`** (recursive calls) | `39088169` | **76.14 ms** | 74.90 ms | 73.80 ms | 129.86 ms | 135.90 ms | 253.79 ms | 2803.66 ms |
-| **`primes`** (trial div `2..200k`) | `17984` | **5.94 ms** | 10.75 ms | 10.86 ms | 10.70 ms | 12.73 ms | 31.08 ms | 235.82 ms |
-| **`collatz`** (steps `1..200k`) | `22938602` | **15.95 ms** | 17.11 ms | 17.57 ms | 28.87 ms | 33.07 ms | 121.02 ms | 905.74 ms |
-| **`hashmap`** (100k ops + 100k gets) | `24498425` | **6.19 ms** | 11.09 ms | 14.50 ms | 14.03 ms | 12.95 ms | 37.55 ms | 43.83 ms |
-| **`json_rt`** (20k JSON roundtrips) | `300070000` | **1.20 ms** | 2.34 ms | 4.01 ms | 3.89 ms | 18.36 ms | 30.08 ms | 62.56 ms |
-| **`mt_collatz`** (4 threads, `1..1M`) | `131434424` | **36.02 ms** | 28.91 ms | 28.96 ms | 56.19 ms | 63.64 ms | 493.63 ms | 4718.32 ms |
+| **`fib(38)`** (recursive calls) | `39088169` | **75.89 ms** | 74.30 ms | 84.91 ms | 139.11 ms | 152.73 ms | 301.50 ms | 2907.89 ms |
+| **`primes`** (trial div `2..200k`) | `17984` | **6.54 ms** | 11.65 ms | 11.90 ms | 11.78 ms | 19.30 ms | 35.26 ms | 237.01 ms |
+| **`collatz`** (steps `1..200k`) | `22938602` | **17.28 ms** | 24.71 ms | 24.88 ms | 40.98 ms | 39.61 ms | 145.78 ms | 929.89 ms |
+| **`hashmap`** (100k ops + 100k gets) | `24498425` | **7.54 ms** | 13.84 ms | 16.43 ms | 16.33 ms | 15.71 ms | 42.20 ms | 50.42 ms |
+| **`json_rt`** (20k JSON roundtrips) | `300070000` | **1.48 ms** | 3.20 ms | 5.89 ms | 5.58 ms | 25.61 ms | 35.75 ms | 80.23 ms |
+| **`mt_collatz`** (4 threads, `1..1M`) | `131434424` | **29.05 ms** | 38.29 ms | 39.55 ms | 82.31 ms | 72.14 ms | 487.76 ms | 5265.79 ms |
 
-Measured on a GitHub-hosted Linux runner ([run log](https://github.com/nomancry-inprod/ncp-benchmark/actions/runs/53072610980), `nc 0.0.44` commit `1737d19`, AMD EPYC 9V45, `native_cpu=true` / `-maes`).
+Measured on a GitHub-hosted Linux runner ([run log](https://github.com/nomancry-inprod/ncp-benchmark/actions/runs/53078943319), `nc 0.0.44` commit `cc82582`, Intel(R) Xeon(R) 6973P-C, `native_cpu=true` / `-maes`).
 
-- **vs Rust (overflow checks), Go, Node.js, Python 3**: NC wins **all 6 of 6 workloads**.
-- **vs C99 (`-O2 -maes`) & Rust (`-O2`)**: NC wins **4 of 6** (`primes`: **1.81x/1.83x faster**, `collatz`: **1.07x/1.10x faster**, `hashmap`: **1.79x/2.34x faster**, `json_rt`: **1.95x/3.34x faster**), and virtually ties on `fib(38)` (`76.14` vs `74.90 ms`).
+- **vs Rust (`-O2`), Rust (overflow checks), Go, Node.js, Python 3**: NC wins **all 6 of 6 workloads**.
+- **vs C99 (`-O2 -maes`)**: NC wins **5 of 6** (`primes`: **1.78x**, `collatz`: **1.43x**, `hashmap`: **1.84x**, `json_rt`: **2.16x**, `mt_collatz`: **1.32x**), and is within 2% on `fib(38)` (`75.89` vs `74.30 ms`).
 
 ## Performance: Relative Ratio (`Nomancry / Other`, below `1.00x` means `nc` is faster)
 
 | Workload | vs C99 | vs Rust (`-O2`) | vs Rust (checked) | vs Go | vs Node.js | vs Python 3 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **`fib(38)`** | `1.02x` | `1.03x` | **`0.59x`** (1.7x faster) | **`0.56x`** (1.8x faster) | **`0.30x`** (3.3x faster) | **`0.03x`** (36.8x faster) |
-| **`primes`** | **`0.55x`** (1.8x faster) | **`0.55x`** (1.8x faster) | **`0.56x`** (1.8x faster) | **`0.47x`** (2.1x faster) | **`0.19x`** (5.2x faster) | **`0.03x`** (39.7x faster) |
-| **`collatz`** | **`0.93x`** (1.1x faster) | **`0.91x`** (1.1x faster) | **`0.55x`** (1.8x faster) | **`0.48x`** (2.1x faster) | **`0.13x`** (7.6x faster) | **`0.02x`** (56.8x faster) |
-| **`hashmap`** | **`0.56x`** (1.8x faster) | **`0.43x`** (2.3x faster) | **`0.44x`** (2.3x faster) | **`0.48x`** (2.1x faster) | **`0.16x`** (6.1x faster) | **`0.14x`** (7.1x faster) |
-| **`json_rt`** | **`0.51x`** (2.0x faster) | **`0.30x`** (3.3x faster) | **`0.31x`** (3.2x faster) | **`0.07x`** (15.3x faster) | **`0.04x`** (25.1x faster) | **`0.02x`** (52.1x faster) |
-| **`mt_collatz`** | `1.25x` | `1.24x` | **`0.64x`** (1.6x faster) | **`0.57x`** (1.8x faster) | **`0.07x`** (13.7x faster) | **`0.01x`** (131.0x faster) |
+| **`fib(38)`** | `1.02x` | **`0.89x`** (1.1x faster) | **`0.55x`** (1.8x faster) | **`0.50x`** (2.0x faster) | **`0.25x`** (4.0x faster) | **`0.03x`** (38.3x faster) |
+| **`primes`** | **`0.56x`** (1.8x faster) | **`0.55x`** (1.8x faster) | **`0.56x`** (1.8x faster) | **`0.34x`** (3.0x faster) | **`0.19x`** (5.4x faster) | **`0.03x`** (36.2x faster) |
+| **`collatz`** | **`0.70x`** (1.4x faster) | **`0.69x`** (1.4x faster) | **`0.42x`** (2.4x faster) | **`0.44x`** (2.3x faster) | **`0.12x`** (8.4x faster) | **`0.02x`** (53.8x faster) |
+| **`hashmap`** | **`0.54x`** (1.8x faster) | **`0.46x`** (2.2x faster) | **`0.46x`** (2.2x faster) | **`0.48x`** (2.1x faster) | **`0.18x`** (5.6x faster) | **`0.15x`** (6.7x faster) |
+| **`json_rt`** | **`0.46x`** (2.2x faster) | **`0.25x`** (4.0x faster) | **`0.27x`** (3.8x faster) | **`0.06x`** (17.3x faster) | **`0.04x`** (24.2x faster) | **`0.02x`** (54.2x faster) |
+| **`mt_collatz`** | **`0.76x`** (1.3x faster) | **`0.73x`** (1.4x faster) | **`0.35x`** (2.8x faster) | **`0.40x`** (2.5x faster) | **`0.06x`** (16.8x faster) | **`0.01x`** (181.3x faster) |
 
 ## NC (`1737d19`) vs Blood `0.0.27` (Full 6-Workload Head-to-Head)
 
@@ -141,11 +141,11 @@ Raw results: [`perf_wave2_results.json`](perf_wave2_results.json) (Linux x86_64,
 
 ## Environment & Methodology
 
-- **Platform:** GitHub-hosted `ubuntu-24.04` runner, 4 vCPUs, AMD EPYC 9V45 96-Core Processor. This is a shared virtual machine.
+- **Platform:** GitHub-hosted `ubuntu-24.04` runner, 4 vCPUs, Intel(R) Xeon(R) 6973P-C. This is a shared virtual machine.
 - **Method:** 1 warmup run + 9 timed runs per workload/language, whole-process wall-clock median. Languages run in rotation within each round. Minimum and maximum are in [`results.json`](results.json).
 - **CPU target:** baseline x86-64 with `-maes` enabled for NC-generated C and C99 (`native_cpu=true`).
 - **Compilers:**
-  - Nomancry: `nc 0.0.44 (1737d19 2027-01-01)`, built from source in release mode (`nc emit-c` → `zig cc -std=c99 -O2 -mcpu=baseline -maes -DNDEBUG`)
+  - Nomancry: `nc 0.0.44 (cc82582 2027-01-01)`, built from source in release mode (`nc emit-c` → `zig cc -std=c99 -O2 -mcpu=baseline -maes -DNDEBUG`)
   - C99: `zig cc -std=c99 -O2 -mcpu=baseline -maes -Wall -Wextra` (`zig 0.17.1`)
   - Rust: `rustc 1.96.1 (31fca3adb 2026-06-26)` (`-C opt-level=2` and `-C opt-level=2 -C overflow-checks=on`)
   - Go: `go version go1.24.1 linux/amd64` (`go build`)
@@ -162,6 +162,6 @@ Raw results: [`perf_wave2_results.json`](perf_wave2_results.json) (Linux x86_64,
 python run_bench.py
 ```
 
-Set `NC_BIN` to choose the `nc` binary and `BENCH_RUNS` to change the number of timed runs. To measure on GitHub instead, start the [Benchmark workflow](.github/workflows/bench.yml). The workflow builds NC from commit `1737d19` in release mode. Leave native_cpu off for baseline measurements or enable it to pass -maes to both NC-generated C and C99 on Linux x86-64 with AES-NI. The artifact records the compiler revision and flags.
+Set `NC_BIN` to choose the `nc` binary and `BENCH_RUNS` to change the number of timed runs. To measure on GitHub instead, start the [Benchmark workflow](.github/workflows/bench.yml). The workflow builds NC from commit `cc82582` in release mode. Leave native_cpu off for baseline measurements or enable it to pass -maes to both NC-generated C and C99 on Linux x86-64 with AES-NI. The artifact records the compiler revision and flags.
 
 Raw machine-readable output is saved to [`results.json`](results.json).
